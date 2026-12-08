@@ -8,7 +8,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.pgnet.app"
+      "bundleIdentifier": "com.pagi.pgnet",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +21,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.pgnet.app"
+      "package": "com.pagi.pgnet"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -30,6 +33,17 @@
     "scheme": "pgnet",
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "5a4da450-13fe-4dd1-818d-4d20bb997bd2"
+      }
+    },
+    "owner": "umer.farooq"
   }
 }
