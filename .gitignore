@@ -1,0 +1,5 @@
+# Local editor / Claude Code preview config
+.claude/launch.json
+
+# macOS
+.DS_Store
