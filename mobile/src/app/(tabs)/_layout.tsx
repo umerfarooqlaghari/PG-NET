@@ -1,62 +1,45 @@
-import { Tabs, router } from 'expo-router';
+import { Tabs } from 'expo-router';
+import type { BottomTabBarProps } from 'expo-router/tabs';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, IconName } from '@/components/Icon';
-import { Txt } from '@/components/Txt';
-import { colors } from '@/theme';
+import { useVals } from '@/proto';
+import { C, Ic, T, Tap } from '@/proto/ui';
 
-function tabIcon(name: IconName) {
-  return ({ focused }: { focused: boolean }) => (
-    <Icon
-      name={name}
-      size={24}
-      color={focused ? colors.navy : colors.muted}
-      filled={focused && name === 'home'}
-    />
+export default function TabsLayout() {
+  return (
+    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: '#fff' } }}>
+      <Tabs.Screen name="home" />
+      <Tabs.Screen name="shop" />
+      <Tabs.Screen name="consult" />
+      <Tabs.Screen name="bookings" />
+    </Tabs>
   );
 }
 
-export default function TabsLayout() {
+/** Floating tab bar: the active tab grows into a teal pill, the assistant sits in the middle. */
+function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  // Fixed height so the custom font's labels never clip (Android, iOS and web).
-  const bottom = Math.max(insets.bottom, 10);
+  const current = state.routes[state.index]?.name ?? 'home';
+  const tabs = useVals(current).tabs;
+  const keyFor = (label: string) => state.routes.find((r) => r.name === label.toLowerCase())?.key;
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.navy,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: {
-          backgroundColor: colors.white,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          height: 58 + bottom,
-          paddingTop: 8,
-          paddingBottom: bottom,
-        },
-        // Own label component: the default label clips this font's descenders.
-        tabBarLabel: ({ focused, children }) => (
-          <Txt size={11} weight={focused ? 800 : 600} color={focused ? colors.navy : colors.muted} lineHeight={15}>
-            {children}
-          </Txt>
-        ),
-        sceneStyle: { backgroundColor: colors.white },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home') }} />
-      <Tabs.Screen name="shop" options={{ title: 'Shop', tabBarIcon: tabIcon('bag') }} />
-      <Tabs.Screen name="consult" options={{ title: 'Consult', tabBarIcon: tabIcon('briefcase') }} />
-      <Tabs.Screen
-        name="activity"
-        options={{ title: 'Activity', tabBarIcon: tabIcon('activity') }}
-        listeners={{
-          // In the design, Activity opens the live job screen full-screen.
-          tabPress: (e) => {
-            e.preventDefault();
-            router.push('/tracking');
-          },
-        }}
-      />
-      <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: tabIcon('user') }} />
-    </Tabs>
+    <View style={{ position: 'absolute', left: 14, right: 14, bottom: Math.max(insets.bottom, 12) + 6, height: 66, padding: 7, borderRadius: 33, backgroundColor: C.white, flexDirection: 'row', alignItems: 'center', gap: 4, shadowColor: C.navy, shadowOpacity: 0.16, shadowRadius: 22, shadowOffset: { width: 0, height: 12 }, elevation: 12 }}>
+      {tabs.items.map((t: any) => {
+        if (t.isAgent) return (
+          <Tap key="agent" onPress={t.go} label="Assistant" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' }}>
+            <Ic d={t.icon} size={24} color={C.tealBright} />
+          </Tap>
+        );
+        const on = t.cls.indexOf('on') >= 0;
+        const key = keyFor(t.label);
+        return (
+          <Tap key={t.label} onPress={() => key && navigateToTab(key)} label={t.label} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ flex: on ? 1.9 : 1, height: 52, borderRadius: 26, backgroundColor: on ? C.tealLight : 'transparent', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <Ic d={t.icon} color={on ? C.tealDark : '#7D8F9A'} />
+            {on ? <T s={12} w={500} c={C.tealDark}>{t.label}</T> : null}
+            {t.hasBadge ? <View style={{ position: 'absolute', top: 10, right: on ? 14 : 18, width: 8, height: 8, borderRadius: 4, backgroundColor: C.teal, borderWidth: 2, borderColor: C.white }} /> : null}
+          </Tap>
+        );
+      })}
+    </View>
   );
 }
