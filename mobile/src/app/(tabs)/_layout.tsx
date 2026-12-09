@@ -2,108 +2,44 @@ import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, IconName } from '@/components/Icon';
-import { Txt } from '@/components/Txt';
-import { Tap } from '@/components/ui';
-import type { AgentContext } from '@/data/catalog';
-import { useApp } from '@/state/AppState';
-import { colors } from '@/theme';
-
-const TABS: Record<string, { label: string; icon: IconName; ctx: AgentContext }> = {
-  home: { label: 'Home', icon: 'home', ctx: 'home' },
-  shop: { label: 'Shop', icon: 'bag', ctx: 'shop' },
-  consult: { label: 'Consult', icon: 'briefcase', ctx: 'consult' },
-  activity: { label: 'Activity', icon: 'calendar', ctx: 'activity' },
-  account: { label: 'Account', icon: 'user', ctx: 'account' },
-};
-const LEFT = ['home', 'shop'];
-const RIGHT = ['consult', 'activity'];
+import { useVals } from '@/proto';
+import { C, Ic, T, Tap } from '@/proto/ui';
 
 export default function TabsLayout() {
   return (
-    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.white } }}>
+    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: '#fff' } }}>
       <Tabs.Screen name="home" />
       <Tabs.Screen name="shop" />
       <Tabs.Screen name="consult" />
-      <Tabs.Screen name="activity" />
-      <Tabs.Screen name="account" />
+      <Tabs.Screen name="bookings" />
     </Tabs>
   );
 }
 
-/** Floating tab bar with the agent button raised in the middle. */
+/** Floating tab bar: the active tab grows into a teal pill, the assistant sits in the middle. */
 function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const { openAgent } = useApp();
   const current = state.routes[state.index]?.name ?? 'home';
-
-  const tab = (name: string) => {
-    const t = TABS[name];
-    const on = current === name;
-    const route = state.routes.find((r) => r.name === name);
-    return (
-      <Tap
-        key={name}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: on }}
-        accessibilityLabel={t.label}
-        onPress={() => route && navigateToTab(route.key)}
-        style={{ flex: 1, height: 60, alignItems: 'center', justifyContent: 'center', gap: 3 }}
-      >
-        <Icon name={t.icon} size={23} color={on ? colors.tealDark : colors.muted} strokeWidth={on ? 2.4 : 2} />
-        <Txt size={11} weight={on ? 800 : 600} color={on ? colors.tealDark : colors.muted}>{t.label}</Txt>
-        <View style={{ width: 16, height: 3, borderRadius: 2, backgroundColor: on ? colors.teal : 'transparent' }} />
-      </Tap>
-    );
-  };
-
+  const tabs = useVals(current).tabs;
+  const keyFor = (label: string) => state.routes.find((r) => r.name === label.toLowerCase())?.key;
   return (
-    <View
-      style={{
-        position: 'absolute',
-        left: 12,
-        right: 12,
-        bottom: Math.max(insets.bottom, 12) + 4,
-        height: 72,
-        borderRadius: 26,
-        backgroundColor: colors.white,
-        borderWidth: 1,
-        borderColor: colors.border,
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 4,
-        shadowColor: colors.navy,
-        shadowOpacity: 0.16,
-        shadowRadius: 24,
-        shadowOffset: { width: 0, height: 14 },
-        elevation: 12,
-      }}
-    >
-      {LEFT.map(tab)}
-      <Tap
-        onPress={() => openAgent(TABS[current]?.ctx ?? 'home')}
-        accessibilityRole="button"
-        accessibilityLabel="Open the AI agent"
-        style={{
-          width: 62,
-          height: 62,
-          marginTop: -36,
-          borderRadius: 22,
-          backgroundColor: colors.navy,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderWidth: 5,
-          borderColor: colors.white,
-          shadowColor: colors.navy,
-          shadowOpacity: 0.35,
-          shadowRadius: 14,
-          shadowOffset: { width: 0, height: 10 },
-          elevation: 10,
-        }}
-      >
-        <Icon name="agent" size={28} color={colors.teal} strokeWidth={1.9} />
-      </Tap>
-      {RIGHT.map(tab)}
+    <View style={{ position: 'absolute', left: 14, right: 14, bottom: Math.max(insets.bottom, 12) + 6, height: 66, padding: 7, borderRadius: 33, backgroundColor: C.white, flexDirection: 'row', alignItems: 'center', gap: 4, shadowColor: C.navy, shadowOpacity: 0.16, shadowRadius: 22, shadowOffset: { width: 0, height: 12 }, elevation: 12 }}>
+      {tabs.items.map((t: any) => {
+        if (t.isAgent) return (
+          <Tap key="agent" onPress={t.go} label="Assistant" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.navy, alignItems: 'center', justifyContent: 'center' }}>
+            <Ic d={t.icon} size={24} color={C.tealBright} />
+          </Tap>
+        );
+        const on = t.cls.indexOf('on') >= 0;
+        const key = keyFor(t.label);
+        return (
+          <Tap key={t.label} onPress={() => key && navigateToTab(key)} label={t.label} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ flex: on ? 1.9 : 1, height: 52, borderRadius: 26, backgroundColor: on ? C.tealLight : 'transparent', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <Ic d={t.icon} color={on ? C.tealDark : '#7D8F9A'} />
+            {on ? <T s={12} w={500} c={C.tealDark}>{t.label}</T> : null}
+            {t.hasBadge ? <View style={{ position: 'absolute', top: 10, right: on ? 14 : 18, width: 8, height: 8, borderRadius: 4, backgroundColor: C.teal, borderWidth: 2, borderColor: C.white }} /> : null}
+          </Tap>
+        );
+      })}
     </View>
   );
 }
